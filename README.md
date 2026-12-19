@@ -1,5 +1,10 @@
 # ScanGate
 
+- Live: https://scangate-one.vercel.app/
+- Devpost: https://devpost.com/software/scangate-z07svl
+- Demo video: https://youtu.be/0wL1xgHh79Q
+- 27/27 core tests passing
+
 ScanGate checks medical imaging referrals for completeness and safety before booking, and shows an evidence receipt for every decision it makes.
 
 A referral that is missing pregnancy status, contrast allergy, renal function, or implant screening can delay a scan, waste a slot, or put a patient at risk. Booking desks catch these gaps by reading every referral by hand. ScanGate does the first pass in the browser, in under a second, and explains itself.
