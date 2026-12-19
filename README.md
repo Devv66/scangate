@@ -19,11 +19,20 @@ Paste a referral and ScanGate returns:
 
 ScanGate runs entirely on-device. No referral text is sent to a server, which matters for patient privacy and for clinics with poor connectivity.
 
-1. **Field extraction with negation handling.** Modality, body part, age, sex, contrast, and the clinical question are extracted from free text. Negation is handled explicitly: "no pacemaker" counts as screened, "pacemaker implanted 2021" counts as a flag.
+1. **Field extraction with negation handling.** Modality, body part, age, sex, contrast, and the clinical question are extracted from free text on word boundaries, so "exact" and "direct" do not count as a CT and "relationship" does not count as a hip. A previous exam mentioned for comparison does not override the requested modality. Negation is clause-aware: "no pacemaker" counts as screened and "pacemaker implanted 2021" counts as a flag, while a negation in an earlier sentence ("No fever. Pacemaker implanted.") does not hide the finding. Postposed negatives ("pregnancy test negative", "pacemaker: none") count as addressed, and answers stated as unknown are reported as missing information rather than positive findings.
 2. **Urgency classification.** A multinomial Naive Bayes classifier, implemented from scratch in `core.js`, is trained in the browser on a small labelled phrase set and estimates whether the referral language reads as urgent, priority, or routine. Probabilities are shown, not hidden.
-3. **Deterministic safety rules.** Modality-specific gates decide which safety topics apply: pregnancy for ionising-radiation exams, allergy and renal function when contrast is requested, metal and implants for MRI, metformin with IV contrast. Rules are auditable, and each one writes a receipt.
+3. **Deterministic safety rules.** Modality-specific gates decide which safety topics apply: pregnancy for ionising-radiation exams (not asked when the patient is stated to be male), allergy and renal function when contrast is requested, metal and implants for MRI, metformin with IV contrast. A stated normal creatinine or eGFR counts as addressed; dialysis, CKD, or a raised creatinine flags for review. An allergy history on its own does not count as a contrast request. Rules are auditable, and each one writes a receipt.
+
+Patient preparation lines follow the modality and body part: abdominal and pelvic ultrasound advice are not mixed together, and no universal fasting rule is asserted for contrast CT, because fasting and hydration instructions vary by department and exam. The preparation text states in both languages that it is general information and the imaging department's own instructions come first.
 
 ScanGate never diagnoses and never books anything. It prepares a referral for a qualified professional, who makes the final decision. The urgency model is trained on a small phrase set and is a triage aid, not a clinical instrument; this limitation is stated in the app.
+
+## Limitations
+
+- This is a text completeness checker. It has not been clinically validated, and no claim of clinical accuracy is made.
+- Extraction is rule-based English free text. Abbreviations, spellings, and phrasings outside the rule set can be missed or misread, which is why every decision carries a receipt a human can audit.
+- Safety gates check whether a topic is stated, negated, unknown, or missing. They do not judge whether a stated value is clinically acceptable.
+- Preparation lines are general information only, not department protocol.
 
 ## Run it
 
@@ -40,7 +49,7 @@ node --test tests/core.test.js
 - `core.js` - extraction, Naive Bayes classifier, safety rules, preparation instructions. Works in the browser and in Node.
 - `app.js` - interface wiring.
 - `index.html`, `styles.css` - the page.
-- `tests/core.test.js` - 10 tests covering verdicts, negation, safety flags, and the classifier.
+- `tests/core.test.js` - 27 tests covering verdicts, CT detection, negation scope, safety edge cases, preparation instructions, and the classifier.
 
 ## Built by
 

@@ -84,3 +84,150 @@ test("pregnancy mentioned with CT is flagged for review", () => {
   assert.equal(r.verdict, "SAFETY_REVIEW");
   assert.ok(r.flags.some((f) => f.id === "pregnancy"));
 });
+
+test("words ending in ct do not count as a CT", () => {
+  const r = analyseReferral(
+    "45 year old female, exact location of pain, please direct for ultrasound pelvis, routine follow up."
+  );
+  assert.equal(r.modality, "ultrasound");
+  assert.equal(r.verdict, "READY");
+});
+
+test("CT is detected with a hyphen or trailing punctuation", () => {
+  assert.equal(analyseReferral("40 year old male, CT-scan chest, suspected mass.").modality, "ct");
+  assert.equal(analyseReferral("40 year old male, chest pain, suspected mass, request: CT.").modality, "ct");
+});
+
+test("a previous exam does not override the requested modality", () => {
+  const r = analyseReferral(
+    "50 year old female, previous MRI brain normal. Now CT abdomen with contrast, " +
+    "acute pain, suspected appendicitis. Not pregnant, no allergy, creatinine normal."
+  );
+  assert.equal(r.modality, "ct");
+  assert.equal(r.bodyPart, "abdomen");
+  assert.equal(r.verdict, "READY");
+});
+
+test("negation in a previous clause does not hide a pacemaker", () => {
+  const r = analyseReferral(
+    "60 year old male, MRI brain, headache, rule out bleed. No fever. Pacemaker implanted 2021."
+  );
+  assert.equal(r.verdict, "SAFETY_REVIEW");
+  assert.ok(r.flags.some((f) => f.id === "metal_implant" && f.severity === "review"));
+});
+
+test("negating one topic does not negate the next topic", () => {
+  const r = analyseReferral(
+    "60 year old male, MRI brain, pain, rule out mass. No known allergy, pacemaker present."
+  );
+  assert.equal(r.verdict, "SAFETY_REVIEW");
+});
+
+test("postposed negatives count as addressed", () => {
+  const ct = analyseReferral(
+    "28 year old female, CT abdomen with contrast, pain, suspected appendicitis. " +
+    "Pregnancy test negative. Allergy history: none. Creatinine normal."
+  );
+  assert.equal(ct.verdict, "READY");
+  const mri = analyseReferral(
+    "60 year old male, MRI brain, pain, rule out mass. Pacemaker: none. Metal implant absent."
+  );
+  assert.equal(mri.verdict, "READY");
+});
+
+test("pregnancy screening is not asked of a male patient", () => {
+  const r = analyseReferral(
+    "52 year old male, CT chest with contrast, suspected mass. No allergy. Creatinine normal."
+  );
+  assert.equal(r.verdict, "READY");
+  assert.ok(!r.missing.includes("Pregnancy status"));
+});
+
+test("a stated normal creatinine is addressed, not a safety flag", () => {
+  const r = analyseReferral(
+    "52 year old female, CT chest with contrast, suspected mass. " +
+    "Not pregnant. No allergy. Creatinine 0.9, normal."
+  );
+  assert.equal(r.verdict, "READY");
+  assert.ok(!r.flags.some((f) => f.id === "renal"));
+});
+
+test("renal impairment still flags for review", () => {
+  const r = analyseReferral(
+    "52 year old female, CT chest with contrast, suspected mass. " +
+    "Not pregnant. No allergy. On dialysis for CKD."
+  );
+  assert.equal(r.verdict, "SAFETY_REVIEW");
+  assert.ok(r.flags.some((f) => f.id === "renal" && f.severity === "review"));
+});
+
+test("NKDA counts as allergy history", () => {
+  const r = analyseReferral(
+    "52 year old female, CT chest with contrast, suspected mass. Not pregnant. NKDA. eGFR 90."
+  );
+  assert.equal(r.verdict, "READY");
+});
+
+test("unknown safety answers are missing information, not positive findings", () => {
+  const r = analyseReferral(
+    "52 year old female, CT chest with contrast, suspected mass. " +
+    "Not pregnant. Allergy unknown. Creatinine unknown."
+  );
+  assert.equal(r.verdict, "NEEDS_INFO");
+  assert.ok(r.missing.includes("Contrast allergy"));
+  assert.ok(r.missing.includes("Renal function"));
+  assert.ok(!r.flags.some((f) => f.severity === "review"));
+});
+
+test("an allergy history alone does not request contrast", () => {
+  const r = analyseReferral(
+    "45 year old female, MRI brain, pain, rule out mass. Contrast allergy: none. No pacemaker."
+  );
+  assert.equal(r.contrast, false);
+  assert.equal(r.verdict, "READY");
+});
+
+test("compact age and sex forms are read", () => {
+  const a = analyseReferral("45F, ultrasound pelvis, pain, suspected cyst.");
+  assert.equal(a.age, 45);
+  assert.equal(a.sex, "female");
+  const b = analyseReferral("45-year-old female, ultrasound pelvis, pain, suspected cyst.");
+  assert.equal(b.age, 45);
+  assert.equal(b.sex, "female");
+});
+
+test("body parts match on word boundaries", () => {
+  const r = analyseReferral(
+    "30 year old female, ultrasound thyroid, swelling, evaluate. Relationship noted."
+  );
+  assert.equal(r.bodyPart, "thyroid");
+});
+
+test("metal screening done is addressed, not done is missing", () => {
+  const done = analyseReferral("60 year old male, MRI brain, pain, rule out mass. Metal screening done.");
+  assert.equal(done.verdict, "READY");
+  const notDone = analyseReferral("60 year old male, MRI brain, pain, rule out mass. Metal screening not done.");
+  assert.equal(notDone.verdict, "NEEDS_INFO");
+  assert.ok(notDone.missing.includes("Metal or implant"));
+});
+
+test("ultrasound preparation follows the body part", () => {
+  const pelvis = analyseReferral("30 year old female, ultrasound pelvis, pain, suspected cyst.");
+  assert.ok(pelvis.preparation.en.some((line) => line.includes("full bladder")));
+  assert.ok(!pelvis.preparation.en.some((line) => line.includes("fasting")));
+  const abdomen = analyseReferral("30 year old female, ultrasound abdomen, pain, evaluate gallbladder.");
+  assert.ok(abdomen.preparation.en.some((line) => line.includes("fasting")));
+  assert.ok(!abdomen.preparation.en.some((line) => line.includes("full bladder")));
+  const thyroid = analyseReferral("30 year old female, ultrasound thyroid, swelling, evaluate.");
+  assert.ok(!thyroid.preparation.en.some((line) => line.includes("full bladder")));
+  assert.ok(thyroid.preparation.en.some((line) => line.includes("general information only")));
+});
+
+test("contrast CT preparation does not invent a universal fasting rule", () => {
+  const r = analyseReferral(
+    "52 year old female, CT chest with contrast, suspected mass. Not pregnant. No allergy. Creatinine normal."
+  );
+  assert.ok(!r.preparation.en.some((line) => /do not eat for 4 hours/i.test(line)));
+  assert.ok(r.preparation.en.some((line) => line.includes("vary by department")));
+  assert.ok(r.preparation.ur.some((line) => line.includes("aam maloomat")));
+});
