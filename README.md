@@ -3,7 +3,7 @@
 - Live: https://scangate-one.vercel.app/
 - Devpost: https://devpost.com/software/scangate-z07svl
 - Demo video: https://youtu.be/0wL1xgHh79Q
-- 27/27 core tests passing
+- 30/30 core tests passing
 
 ScanGate checks medical imaging referrals for completeness and safety before booking, and shows an evidence receipt for every decision it makes.
 
@@ -16,7 +16,7 @@ Paste a referral and ScanGate returns:
 - A verdict: `READY`, `NEEDS_INFO`, or `SAFETY_REVIEW`
 - A completeness score with the exact list of missing information
 - Safety flags, for example a pacemaker mentioned on an MRI request, or pregnancy mentioned on a CT request
-- An urgency estimate (urgent, priority, routine) with model probabilities
+- An urgency estimate (urgent, priority, routine) with model probabilities, or a clear "not estimated" when the referral carries too little information to judge
 - An evidence receipt table: every check, its status, and the reason
 - Patient preparation instructions in English and Roman Urdu
 
@@ -25,7 +25,7 @@ Paste a referral and ScanGate returns:
 ScanGate runs entirely on-device. No referral text is sent to a server, which matters for patient privacy and for clinics with poor connectivity.
 
 1. **Field extraction with negation handling.** Modality, body part, age, sex, contrast, and the clinical question are extracted from free text on word boundaries, so "exact" and "direct" do not count as a CT and "relationship" does not count as a hip. A previous exam mentioned for comparison does not override the requested modality. Negation is clause-aware: "no pacemaker" counts as screened and "pacemaker implanted 2021" counts as a flag, while a negation in an earlier sentence ("No fever. Pacemaker implanted.") does not hide the finding. Postposed negatives ("pregnancy test negative", "pacemaker: none") count as addressed, and answers stated as unknown are reported as missing information rather than positive findings.
-2. **Urgency classification.** A multinomial Naive Bayes classifier, implemented from scratch in `core.js`, is trained in the browser on a small labelled phrase set and estimates whether the referral language reads as urgent, priority, or routine. Probabilities are shown, not hidden.
+2. **Urgency classification.** A multinomial Naive Bayes classifier, implemented from scratch in `core.js`, is trained in the browser on a small labelled phrase set and estimates whether the referral language reads as urgent, priority, or routine. Probabilities are shown, not hidden. When the referral contains fewer than two words the model knows, it abstains and reports that urgency was not estimated for lack of information, instead of printing a meaningless even split.
 3. **Deterministic safety rules.** Modality-specific gates decide which safety topics apply: pregnancy for ionising-radiation exams (not asked when the patient is stated to be male), allergy and renal function when contrast is requested, metal and implants for MRI, metformin with IV contrast. A stated normal creatinine or eGFR counts as addressed; dialysis, CKD, or a raised creatinine flags for review. An allergy history on its own does not count as a contrast request. Rules are auditable, and each one writes a receipt.
 
 Patient preparation lines follow the modality and body part: abdominal and pelvic ultrasound advice are not mixed together, and no universal fasting rule is asserted for contrast CT, because fasting and hydration instructions vary by department and exam. The preparation text states in both languages that it is general information and the imaging department's own instructions come first.
@@ -54,7 +54,7 @@ node --test tests/core.test.js
 - `core.js` - extraction, Naive Bayes classifier, safety rules, preparation instructions. Works in the browser and in Node.
 - `app.js` - interface wiring.
 - `index.html`, `styles.css` - the page.
-- `tests/core.test.js` - 27 tests covering verdicts, CT detection, negation scope, safety edge cases, preparation instructions, and the classifier.
+- `tests/core.test.js` - 30 tests covering verdicts, CT detection, negation scope, safety edge cases, preparation instructions, and the classifier.
 
 ## Built by
 

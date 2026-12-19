@@ -231,3 +231,47 @@ test("contrast CT preparation does not invent a universal fasting rule", () => {
   assert.ok(r.preparation.en.some((line) => line.includes("vary by department")));
   assert.ok(r.preparation.ur.some((line) => line.includes("aam maloomat")));
 });
+
+test("empty referral does not invent an urgency estimate", () => {
+  for (const text of ["", "   \n  "]) {
+    const r = analyseReferral(text);
+    assert.equal(r.urgency.estimated, false);
+    assert.equal(r.urgency.label, null);
+    assert.equal(r.urgency.confidence, null);
+    assert.deepEqual(r.urgency.probabilities, { urgent: null, priority: null, routine: null });
+    const receipt = r.receipts.find((item) => item.check === "Urgency estimate");
+    assert.equal(receipt.status, "not estimated");
+    assert.equal(receipt.detail, "Not estimated, insufficient referral information");
+    assert.equal(r.completeness, 0);
+  }
+  assert.equal(classifyUrgency("").estimated, false);
+});
+
+test("very little referral information is not enough to estimate urgency", () => {
+  for (const text of ["CT", "pain", "hello", "45 year old female, MRI brain"]) {
+    const r = analyseReferral(text);
+    assert.equal(r.urgency.estimated, false, text);
+    assert.equal(r.urgency.label, null, text);
+    const receipt = r.receipts.find((item) => item.check === "Urgency estimate");
+    assert.equal(receipt.status, "not estimated", text);
+  }
+});
+
+test("enough clinical language still produces an urgency estimate", () => {
+  const r = analyseReferral(SAMPLES[1].text);
+  assert.equal(r.urgency.estimated, true);
+  assert.equal(r.urgency.label, "urgent");
+  const receipt = r.receipts.find((item) => item.check === "Urgency estimate");
+  assert.equal(receipt.status, "found");
+  for (const sample of SAMPLES) {
+    assert.equal(analyseReferral(sample.text).urgency.estimated, true, sample.name);
+  }
+  /* A complete referral whose wording the small model does not know
+   * stays READY, and the abstention does not dent completeness. */
+  const unknown = analyseReferral(
+    "30 year old female, ultrasound thyroid, swelling, evaluate."
+  );
+  assert.equal(unknown.urgency.estimated, false);
+  assert.equal(unknown.verdict, "READY");
+  assert.equal(unknown.completeness, 100);
+});

@@ -349,8 +349,28 @@ function trainNaiveBayes(training) {
 
 const MODEL = trainNaiveBayes(TRAINING);
 
+/*
+ * The classifier only speaks when the referral gives it something to
+ * work with: at least two distinct words from its training vocabulary.
+ * On an empty or near-empty referral the priors alone would produce a
+ * confident-looking 33/33/33 split, which is not evidence of anything,
+ * so the honest answer is that urgency was not estimated.
+ */
+const MIN_URGENCY_EVIDENCE_TOKENS = 2;
+
 function classifyUrgency(text) {
   const tokens = tokenise(text);
+  const evidenceTokens = [...new Set(tokens.filter((tok) => MODEL.vocab.has(tok)))];
+  if (evidenceTokens.length < MIN_URGENCY_EVIDENCE_TOKENS) {
+    return {
+      label: null,
+      confidence: null,
+      probabilities: { urgent: null, priority: null, routine: null },
+      estimated: false,
+      evidenceTokens,
+      reason: "Not estimated, insufficient referral information",
+    };
+  }
   const totalDocs = MODEL.docCounts.reduce((a, b) => a + b, 0);
   const logScores = {};
   MODEL.classes.forEach((cls, i) => {
@@ -371,7 +391,7 @@ function classifyUrgency(text) {
   const probabilities = {};
   for (const cls of MODEL.classes) probabilities[cls] = exps[cls] / sum;
   const label = MODEL.classes.reduce((a, b) => (probabilities[a] >= probabilities[b] ? a : b));
-  return { label, confidence: probabilities[label], probabilities };
+  return { label, confidence: probabilities[label], probabilities, estimated: true, evidenceTokens };
 }
 
 /* ---- Safety topic evaluation ---- */
@@ -485,14 +505,25 @@ function analyseReferral(text) {
   }
 
   const urgency = classifyUrgency(raw);
-  receipts.push({
-    check: "Urgency estimate",
-    status: "found",
-    detail: urgency.label + " (" + Math.round(urgency.confidence * 100) + "% model confidence)",
-  });
+  if (urgency.estimated) {
+    receipts.push({
+      check: "Urgency estimate",
+      status: "found",
+      detail: urgency.label + " (" + Math.round(urgency.confidence * 100) + "% model confidence)",
+    });
+  } else {
+    receipts.push({
+      check: "Urgency estimate",
+      status: "not estimated",
+      detail: urgency.reason,
+    });
+  }
 
-  const totalChecks = receipts.length;
-  const passed = receipts.filter((r) => r.status === "found").length;
+  /* A not-estimated urgency is neither a pass nor a gap in the
+   * referral itself, so it stays out of the completeness score. */
+  const scoredReceipts = receipts.filter((r) => r.status !== "not estimated");
+  const totalChecks = scoredReceipts.length;
+  const passed = scoredReceipts.filter((r) => r.status === "found").length;
   const completeness = totalChecks ? Math.round((passed / totalChecks) * 100) : 0;
 
   let verdict = "READY";
