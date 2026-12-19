@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScanGate - Imaging Referral Checker</title>
+<meta name="description" content="ScanGate checks medical imaging referrals for completeness and safety before booking, with an evidence receipt for every decision.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">SG</div>
+    <div>
+      <h1>ScanGate</h1>
+      <p>Imaging referral checker with evidence receipts</p>
+    </div>
+  </div>
+  <span class="badge">On-device AI, no data leaves this page</span>
+</header>
+
+<main class="layout">
+  <section class="panel input-panel">
+    <h2>1. Paste the referral</h2>
+    <div class="samples" id="samples"></div>
+    <textarea id="referral" rows="9" placeholder="Example: 45 year old female, MRI lumbar spine. Chronic back pain with leg numbness, rule out disc prolapse. No pacemaker, no metal implant. Not pregnant."></textarea>
+    <button id="analyse" class="primary">Check referral</button>
+    <p class="note">ScanGate never diagnoses. It checks whether a referral is complete and safe to book, and shows the evidence behind every flag. A qualified professional makes the final decision.</p>
+  </section>
+
+  <section class="panel result-panel" id="result" hidden>
+    <div class="verdict-row">
+      <div>
+        <h2>2. Verdict</h2>
+        <div id="verdict" class="verdict"></div>
+      </div>
+      <div class="score-box">
+        <div id="score" class="score"></div>
+        <div class="score-label">completeness</div>
+      </div>
+    </div>
+
+    <div class="facts" id="facts"></div>
+
+    <h3>Urgency estimate</h3>
+    <div id="urgency"></div>
+
+    <h3>Missing information</h3>
+    <ul id="missing" class="missing"></ul>
+
+    <h3>Safety flags</h3>
+    <ul id="flags" class="flags"></ul>
+
+    <h3>Evidence receipts</h3>
+    <table class="receipts">
+      <thead><tr><th>Check</th><th>Status</th><th>Evidence</th></tr></thead>
+      <tbody id="receipts"></tbody>
+    </table>
+
+    <h3>Patient preparation</h3>
+    <div class="prep-grid">
+      <div>
+        <h4>English</h4>
+        <ul id="prep-en"></ul>
+      </div>
+      <div>
+        <h4>Roman Urdu</h4>
+        <ul id="prep-ur"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Built for SLAY HACKS 2026. The urgency model is a multinomial Naive Bayes classifier trained in the browser on a small labelled phrase set; completeness and safety checks are deterministic rules. No referral text is sent anywhere.</p>
+</footer>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
