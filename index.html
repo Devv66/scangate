@@ -4,19 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ScanGate - Imaging Referral Checker</title>
-<meta name="description" content="ScanGate checks medical imaging referrals for completeness and safety before booking, with an evidence receipt for every decision.">
+<meta name="description" content="ScanGate checks medical imaging referrals for completeness and safety before booking.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
   <div class="brand">
-    <div class="logo" aria-hidden="true">SG</div>
-    <div>
-      <h1>ScanGate</h1>
-      <p>Imaging referral checker with evidence receipts</p>
-    </div>
+    <h1>ScanGate</h1>
+    <p>Imaging referral checker</p>
   </div>
-  <span class="badge">On-device AI, no data leaves this page</span>
+  <p class="topbar-note">Runs in the browser. Referral text is not sent anywhere.</p>
 </header>
 
 <main class="layout">
@@ -25,7 +22,7 @@
     <div class="samples" id="samples"></div>
     <textarea id="referral" rows="9" placeholder="Example: 45 year old female, MRI lumbar spine. Chronic back pain with leg numbness, rule out disc prolapse. No pacemaker, no metal implant. Not pregnant."></textarea>
     <button id="analyse" class="primary">Check referral</button>
-    <p class="note">ScanGate never diagnoses. It checks whether a referral is complete and safe to book, and shows the evidence behind every flag. A qualified professional makes the final decision.</p>
+    <p class="note">ScanGate does not diagnose. It checks if a referral is complete and safe to book, and lists the evidence for each check. The final decision stays with a qualified professional.</p>
   </section>
 
   <section class="panel result-panel" id="result" hidden>
@@ -72,7 +69,7 @@
 </main>
 
 <footer>
-  <p>Built for SLAY HACKS 2026. The urgency model is a multinomial Naive Bayes classifier trained in the browser on a small labelled phrase set; completeness and safety checks are deterministic rules. No referral text is sent anywhere.</p>
+  <p>SLAY HACKS 2026. Urgency is estimated by a multinomial Naive Bayes classifier trained in the browser on a small labelled phrase set. Completeness and safety checks are fixed rules.</p>
 </footer>
 
 <script src="core.js"></script>
