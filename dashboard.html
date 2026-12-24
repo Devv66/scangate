@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>ScanGate — Intake Readiness Board</title>
+<style>
+:root{--bg:#f4f6f5;--panel:#ffffff;--line:#dde5e1;--ink:#17251f;--mut:#5d6f67;--green:#147a5c;--mint:#e3f2ec;--amber:#b97a12;--amberbg:#fbf0da;--rose:#b3402f;--rosebg:#fbe9e5}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,sans-serif;
+background:radial-gradient(900px 420px at 100% -10%,#dcefe6 0,transparent 60%),var(--bg)}
+.wrap{max-width:1200px;margin:0 auto;padding:30px 26px 64px}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+h1{font-size:32px;margin:0;letter-spacing:-.02em}h1 span{color:var(--green)}
+.lede{color:var(--mut);margin:6px 0 0;max-width:700px}
+.clock{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:right;box-shadow:0 8px 24px rgba(23,37,31,.06)}
+.clock b{font-size:20px;font-variant-numeric:tabular-nums}.clock small{display:block;color:var(--mut)}
+.badge{display:inline-block;border:1px solid #bcd8cc;color:var(--green);background:var(--mint);border-radius:999px;padding:3px 11px;font-size:12px;margin:16px 0 20px}
+.grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(23,37,31,.05)}
+.panel h2{font-size:16px;margin:0}.hint{color:var(--mut);font-size:13px;margin:4px 0 16px}
+.ringbox{display:grid;place-items:center;text-align:center}
+.ringbox svg{transform:rotate(-90deg)}
+.ringval{font-size:40px;font-weight:800;margin-top:-118px;font-variant-numeric:tabular-nums}
+.ringlab{color:var(--mut);margin-top:64px;font-size:13px}
+.check{list-style:none;margin:0;padding:0}
+.check li{display:flex;gap:12px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line);opacity:.45;transition:.45s}
+.check li.done{opacity:1}
+.box{flex:0 0 24px;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;color:#fff;font-size:14px;font-weight:800;transition:.4s}
+li.done .box{background:var(--green);border-color:var(--green)}
+.check small{display:block;color:var(--mut)}
+.lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.lane{border-radius:18px;padding:20px;border:1px solid var(--line);transition:.3s}
+.lane:hover{transform:translateY(-3px)}
+.lane.ready{background:var(--mint)}.lane.info{background:var(--amberbg)}.lane.stop{background:var(--rosebg)}
+.lane h3{margin:0 0 4px;font-size:15px}.lane .num{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+.lane p{color:var(--mut);margin:4px 0 0;font-size:13.5px}
+.scanline{height:6px;border-radius:99px;background:#e6edea;overflow:hidden;margin-top:18px;position:relative}
+.scanline i{position:absolute;top:0;bottom:0;width:34%;border-radius:99px;background:linear-gradient(90deg,transparent,var(--green),transparent);animation:sweep 3.2s ease-in-out infinite}
+@keyframes sweep{0%{left:-34%}50%{left:100%}100%{left:-34%}}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.cols ul{margin:8px 0 0;padding-left:18px;color:var(--mut);font-size:13.5px}
+footer{color:var(--mut);font-size:12.5px;margin-top:30px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:900px){.grid,.lanes,.cols{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+  <div>
+    <h1>Scan<span>Gate</span> readiness board</h1>
+    <p class="lede">A calm front door for scan intake: is the submission complete, legible and safe to pass on — or does it need one more thing first?</p>
+  </div>
+  <div class="clock"><small>Local time</small><b id="clock">--:--:--</b><small id="date"></small></div>
+</div>
+<span class="badge">Demonstration board — simulated intake, not a diagnostic or clinical tool</span>
+
+<div class="grid">
+  <section class="panel ringbox">
+    <h2 style="justify-self:start">Intake readiness</h2>
+    <svg width="210" height="210" viewBox="0 0 210 210" role="img" aria-label="Readiness ring">
+      <circle cx="105" cy="105" r="88" fill="none" stroke="#e6edea" stroke-width="15"/>
+      <circle id="ring" cx="105" cy="105" r="88" fill="none" stroke="#147a5c" stroke-width="15" stroke-linecap="round" stroke-dasharray="553" stroke-dashoffset="553"/>
+    </svg>
+    <div class="ringval" id="rate">0%</div>
+    <div class="ringlab">of simulated submissions ready<br>without a follow-up request</div>
+    <div class="scanline" style="width:100%" aria-hidden="true"><i></i></div>
+  </section>
+  <section class="panel">
+    <h2>Gate checklist</h2>
+    <p class="hint">Each submission is checked the same way, in the same order. The list lights up as the simulated gate runs.</p>
+    <ul class="check" id="check">
+      <li><span class="box"></span><span>File received and readable<small>Format and size within accepted bounds</small></span></li>
+      <li><span class="box"></span><span>Image legibility<small>Contrast and sharpness sufficient to review</small></span></li>
+      <li><span class="box"></span><span>Required details present<small>Reference fields completed, nothing guessed</small></span></li>
+      <li><span class="box"></span><span>Privacy screen<small>Unnecessary personal details flagged before sharing</small></span></li>
+      <li><span class="box"></span><span>Routing decision<small>Ready, needs info, or safety stop — with a reason</small></span></li>
+    </ul>
+  </section>
+</div>
+
+<section class="lanes" aria-label="Intake lanes">
+  <div class="lane ready"><h3>Ready</h3><div class="num" data-count="486">0</div><p>Complete submissions passed through the gate in this simulated period.</p></div>
+  <div class="lane info"><h3>Needs info</h3><div class="num" data-count="97">0</div><p>One clear request sent back instead of a silent rejection.</p></div>
+  <div class="lane stop"><h3>Safety stop</h3><div class="num" data-count="23">0</div><p>Held for human review before anything moves forward.</p></div>
+</section>
+
+<section class="panel" style="margin-top:14px">
+  <h2>Privacy &amp; security</h2>
+  <p class="hint">Intake is where trust is won or lost, so this board is built to hold nothing.</p>
+  <div class="cols">
+    <div><b>Nothing uploaded</b><ul><li>This page accepts no files and sends no data</li><li>Content Security Policy blocks all network calls</li><li>Figures are simulated in page memory</li></ul></div>
+    <div><b>Nothing stored</b><ul><li>No cookies or local storage writes</li><li>No trackers, fonts or third-party assets</li><li>Closing the tab discards the board</li></ul></div>
+    <div><b>Honest scope</b><ul><li>Readiness checking only — no diagnosis</li><li>No clinical claim is made anywhere on this page</li><li>Human review stays in the loop</li></ul></div>
+  </div>
+</section>
+<footer>ScanGate — intake readiness preview. Simulated figures only; not a medical or diagnostic service.</footer>
+</div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function tick(){const d=new Date();$("#clock").textContent=d.toLocaleTimeString([],{hour12:false});
+$("#date").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});}
+tick();setInterval(tick,1000);
+$$("[data-count]").forEach(el=>{const end=+el.dataset.count,t0=performance.now();
+(function step(t){const p=Math.min(1,(t-t0)/1500);el.textContent=Math.round(end*(1-Math.pow(1-p,3))).toLocaleString();
+if(p<1)requestAnimationFrame(step);})(t0);});
+const ring=$("#ring"),rate=$("#rate"),target=80;let start=null;
+function gauge(t){if(!start)start=t;const p=Math.min(1,(t-start)/1900),v=target*(1-Math.pow(1-p,3));
+ring.style.strokeDashoffset=String(553-553*v/100);rate.textContent=Math.round(v)+"%";
+if(p<1)requestAnimationFrame(gauge);}
+requestAnimationFrame(gauge);
+const items=$$("#check li");let ci=0;
+function runCheck(){items.forEach((li,i)=>{const done=i<ci;li.classList.toggle("done",done);
+li.querySelector(".box").textContent=done?"\u2713":"";});
+ci++;if(ci>items.length+1)ci=0;}
+runCheck();setInterval(runCheck,1100);
+</script>
+</body>
+</html>
