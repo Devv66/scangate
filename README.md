@@ -39,6 +39,16 @@ ScanGate never diagnoses and never books anything. It prepares a referral for a 
 - Safety gates check whether a topic is stated, negated, unknown, or missing. They do not judge whether a stated value is clinically acceptable.
 - Preparation lines are general information only, not department protocol.
 
+## Interface, privacy, and security
+
+The interface is organised as the gate a referral passes through: a referral queue (sample referrals plus paste-your-own), a safety gate that writes an evidence receipt per check, and a readiness verdict chamber with a completeness gauge, urgency probabilities, missing information, and safety flags. Analysis runs live as you type, on the device only. The animated scanner gantry mirrors the current verdict state, and preparation instructions switch between English and Roman Urdu.
+
+Privacy is enforced by architecture, not by promise:
+
+- No server, no account, no storage, no cookies, no analytics, and no external fonts or assets. Referral text is rendered with `textContent`, never `innerHTML`, so pasted text cannot inject markup.
+- A strict Content Security Policy (`default-src 'self'`, `connect-src 'none'`, `object-src 'none'`) ships both as a meta tag and as response headers in `vercel.json`, together with `X-Content-Type-Options: nosniff`, frame denial, `Referrer-Policy: no-referrer`, and a locked-down Permissions Policy. The page cannot make network calls even if it wanted to.
+- The Clear data button wipes the referral and every rendered result immediately. Nothing is persisted, so closing the tab leaves nothing behind.
+
 ## Run it
 
 Open `index.html` in any browser. There is no build step and no dependency.
@@ -52,8 +62,9 @@ node --test tests/core.test.js
 ## Project layout
 
 - `core.js` - extraction, Naive Bayes classifier, safety rules, preparation instructions. Works in the browser and in Node.
-- `app.js` - interface wiring.
-- `index.html`, `styles.css` - the page.
+- `app.js` - interface wiring: live analysis, queue, verdict chamber, clear-data wipe, copy/print summary.
+- `index.html`, `styles.css` - the page and its design system.
+- `vercel.json` - security response headers (CSP, nosniff, frame denial, referrer and permissions policies).
 - `tests/core.test.js` - 30 tests covering verdicts, CT detection, negation scope, safety edge cases, preparation instructions, and the classifier.
 
 ## Built by

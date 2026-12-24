@@ -3,73 +3,345 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ScanGate - Imaging Referral Checker</title>
-<meta name="description" content="ScanGate checks medical imaging referrals for completeness and safety before booking.">
+<title>ScanGate — Imaging Referral Safety Gate</title>
+<meta name="description" content="ScanGate checks medical imaging referrals for completeness and safety before booking. Runs entirely in the browser; referral text is never uploaded.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b1512">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%230e7c6b' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%230e7c6b'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand">
-    <h1>ScanGate</h1>
-    <p>Imaging referral checker</p>
+
+<header class="command-bar">
+  <a class="brand" href="#top" aria-label="ScanGate home">
+    <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2.5"/>
+      <circle cx="20" cy="20" r="10.5" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4"/>
+      <circle cx="20" cy="20" r="4" fill="currentColor"/>
+      <path d="M20 2v6M20 32v6M2 20h6M32 20h6" stroke="currentColor" stroke-width="2.5"/>
+    </svg>
+    <span class="brand-text">
+      <strong>SCANGATE</strong>
+      <small>Imaging referral safety gate</small>
+    </span>
+  </a>
+  <nav class="command-nav" aria-label="Sections">
+    <a href="#gate">The Gate</a>
+    <a href="#evidence">Evidence</a>
+    <a href="#privacy">Privacy &amp; Security</a>
+    <a href="#method">Method</a>
+  </nav>
+  <div class="command-status">
+    <span class="status-pill"><span class="pulse-dot" aria-hidden="true"></span>LOCAL-ONLY</span>
+    <span class="clock" id="clock" aria-label="Current time">--:--:--</span>
   </div>
-  <p class="topbar-note">Runs in the browser. Referral text is not sent anywhere.</p>
 </header>
 
-<main class="layout">
-  <section class="panel input-panel">
-    <h2>1. Paste the referral</h2>
-    <div class="samples" id="samples"></div>
-    <textarea id="referral" rows="9" placeholder="Example: 45 year old female, MRI lumbar spine. Chronic back pain with leg numbness, rule out disc prolapse. No pacemaker, no metal implant. Not pregnant."></textarea>
-    <button id="analyse" class="primary">Check referral</button>
-    <p class="note">ScanGate does not diagnose. It checks if a referral is complete and safe to book, and lists the evidence for each check. The final decision stays with a qualified professional.</p>
-  </section>
+<main id="top">
 
-  <section class="panel result-panel" id="result" hidden>
-    <div class="verdict-row">
-      <div>
-        <h2>2. Verdict</h2>
-        <div id="verdict" class="verdict"></div>
+  <!-- ============ HERO / GANTRY ============ -->
+  <section class="hero">
+    <div class="hero-copy reveal">
+      <p class="eyebrow">Medical imaging &middot; Booking-desk first pass</p>
+      <h1>Every referral passes the gate <em>before</em> it reaches the scanner.</h1>
+      <p class="hero-lede">
+        ScanGate reads an imaging referral the way a careful booking desk does:
+        is it complete, is it safe to book, and what exactly is missing?
+        Every decision comes with an evidence receipt a human can audit.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-solid" href="#gate">Run a referral through the gate</a>
+        <a class="btn btn-ghost" href="#privacy">How privacy is enforced</a>
       </div>
-      <div class="score-box">
-        <div id="score" class="score"></div>
-        <div class="score-label">completeness</div>
-      </div>
+      <dl class="hero-stats">
+        <div><dt>0</dt><dd>network calls.<br>Text never leaves<br>this device.</dd></div>
+        <div><dt>3</dt><dd>verdicts: READY,<br>NEEDS INFO,<br>SAFETY REVIEW.</dd></div>
+        <div><dt>30/30</dt><dd>automated core<br>tests passing<br>in Node.</dd></div>
+        <div><dt>&lt;1s</dt><dd>first pass in the<br>browser, no build<br>step, no server.</dd></div>
+      </dl>
     </div>
 
-    <div class="facts" id="facts"></div>
-
-    <h3>Urgency estimate</h3>
-    <div id="urgency"></div>
-
-    <h3>Missing information</h3>
-    <ul id="missing" class="missing"></ul>
-
-    <h3>Safety flags</h3>
-    <ul id="flags" class="flags"></ul>
-
-    <h3>Evidence receipts</h3>
-    <table class="receipts">
-      <thead><tr><th>Check</th><th>Status</th><th>Evidence</th></tr></thead>
-      <tbody id="receipts"></tbody>
-    </table>
-
-    <h3>Patient preparation</h3>
-    <div class="prep-grid">
-      <div>
-        <h4>English</h4>
-        <ul id="prep-en"></ul>
+    <div class="gantry reveal" id="gantry" data-state="ready" aria-hidden="true">
+      <svg class="gantry-svg" viewBox="0 0 420 420" role="img" aria-label="Animated scanner gantry showing the current gate verdict">
+        <defs>
+          <radialGradient id="boreGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" class="glow-core"/>
+            <stop offset="70%" class="glow-mid"/>
+            <stop offset="100%" class="glow-edge"/>
+          </radialGradient>
+        </defs>
+        <circle cx="210" cy="210" r="196" class="ring-outer"/>
+        <circle cx="210" cy="210" r="178" class="ring-ticks"/>
+        <g class="ring-rotate">
+          <circle cx="210" cy="210" r="158" class="ring-dash"/>
+          <circle cx="210" cy="52" r="5" class="ring-node"/>
+          <circle cx="368" cy="210" r="5" class="ring-node"/>
+          <circle cx="210" cy="368" r="5" class="ring-node"/>
+          <circle cx="52" cy="210" r="5" class="ring-node"/>
+        </g>
+        <circle cx="210" cy="210" r="132" class="ring-bore"/>
+        <circle cx="210" cy="210" r="118" fill="url(#boreGlow)"/>
+        <g class="aperture">
+          <path d="M210 96 L252 168 L210 196 L168 168 Z" class="blade"/>
+          <path d="M324 210 L252 252 L224 210 L252 168 Z" class="blade"/>
+          <path d="M210 324 L168 252 L210 224 L252 252 Z" class="blade"/>
+          <path d="M96 210 L168 168 L196 210 L168 252 Z" class="blade"/>
+        </g>
+        <line x1="210" y1="210" x2="210" y2="98" class="sweep"/>
+        <circle cx="210" cy="210" r="7" class="hub"/>
+      </svg>
+      <div class="gantry-readout">
+        <span class="readout-label">Gate verdict</span>
+        <strong class="readout-verdict" id="gantry-verdict">READY</strong>
+        <span class="readout-sub" id="gantry-sub">Completeness 100%</span>
       </div>
-      <div>
-        <h4>Roman Urdu</h4>
-        <ul id="prep-ur"></ul>
-      </div>
+      <ol class="gate-lamps" id="gate-lamps">
+        <li data-lamp="intake"><span class="lamp"></span>Intake</li>
+        <li data-lamp="safety"><span class="lamp"></span>Safety gate</li>
+        <li data-lamp="verdict"><span class="lamp"></span>Verdict</li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track" id="ticker-track">
+      <span>MRI metal &amp; implant screening</span><span>CT pregnancy status</span>
+      <span>Contrast allergy history</span><span>Renal function before contrast</span>
+      <span>Metformin with IV contrast</span><span>Negation-aware extraction</span>
+      <span>Urgency estimate with abstention</span><span>Evidence receipt per check</span>
+      <span>Preparation in English &amp; Roman Urdu</span><span>Zero uploads, zero tracking</span>
+    </div>
+  </div>
+
+  <!-- ============ THE GATE ============ -->
+  <section class="gate" id="gate">
+    <div class="section-head reveal">
+      <p class="eyebrow">01 &mdash; Referral queue &rarr; 02 &mdash; Safety gate &rarr; 03 &mdash; Readiness verdict</p>
+      <h2>The gate, live</h2>
+      <p>Paste a referral or pick one from the queue. Analysis runs on this device as you type.</p>
+    </div>
+
+    <div class="workspace">
+      <!-- Intake -->
+      <section class="panel intake reveal" aria-labelledby="intake-title">
+        <div class="panel-head">
+          <span class="panel-index">01</span>
+          <div>
+            <h3 id="intake-title">Referral queue</h3>
+            <p>Sample referrals, or paste your own below.</p>
+          </div>
+        </div>
+
+        <div class="queue" id="samples" role="group" aria-label="Sample referrals"></div>
+
+        <label class="field-label" for="referral">Referral text</label>
+        <textarea id="referral" rows="8" spellcheck="false"
+          placeholder="Example: 45 year old female, MRI lumbar spine. Chronic back pain with leg numbness, rule out disc prolapse. No pacemaker, no metal implant. Not pregnant."></textarea>
+        <div class="field-meta">
+          <span id="char-count">0 characters</span>
+          <span class="field-meta-sep" aria-hidden="true">&middot;</span>
+          <span>Stored nowhere. Sent nowhere.</span>
+        </div>
+
+        <div class="intake-actions">
+          <button id="analyse" class="btn btn-solid" type="button">Check referral</button>
+          <button id="clear" class="btn btn-danger-ghost" type="button">Clear data</button>
+          <label class="live-toggle">
+            <input type="checkbox" id="live" checked>
+            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+            Live analysis
+          </label>
+        </div>
+
+        <p class="boundary-note">
+          ScanGate does not diagnose and does not book anything. It checks whether a
+          referral is complete and safe to book, shows its evidence, and leaves the
+          final decision with a qualified professional.
+        </p>
+      </section>
+
+      <!-- Verdict chamber -->
+      <section class="panel chamber reveal" id="result" aria-labelledby="verdict-title">
+        <div class="panel-head panel-head-dark">
+          <span class="panel-index">03</span>
+          <div>
+            <h3 id="verdict-title">Readiness verdict</h3>
+            <p id="chamber-sub">Safety gate result for the current referral.</p>
+          </div>
+          <span class="chamber-state" id="chamber-state">LIVE</span>
+        </div>
+
+        <div class="verdict-row">
+          <div class="verdict-block">
+            <span class="verdict-kicker">Verdict</span>
+            <div id="verdict" class="verdict ready" aria-live="polite">READY</div>
+            <p class="verdict-meaning" id="verdict-meaning"></p>
+          </div>
+          <div class="gauge" role="img" aria-label="Completeness gauge">
+            <svg viewBox="0 0 120 120" class="gauge-svg" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" class="gauge-track"/>
+              <circle cx="60" cy="60" r="52" class="gauge-fill" id="gauge-fill"/>
+            </svg>
+            <div class="gauge-center">
+              <strong id="score">0%</strong>
+              <span>complete</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="facts" id="facts" aria-label="Extracted referral facts"></div>
+
+        <div class="chamber-grid">
+          <div class="chamber-cell">
+            <h4>Urgency estimate</h4>
+            <div id="urgency"></div>
+            <p class="cell-note">Naive Bayes on referral language. Abstains when the text carries too little evidence.</p>
+          </div>
+          <div class="chamber-cell">
+            <h4>Missing information</h4>
+            <ul id="missing" class="check-list"></ul>
+          </div>
+          <div class="chamber-cell">
+            <h4>Safety flags</h4>
+            <ul id="flags" class="check-list flags"></ul>
+          </div>
+        </div>
+
+        <div class="chamber-actions">
+          <button id="copy-summary" class="btn btn-outline-light" type="button">Copy verdict summary</button>
+          <button id="print-report" class="btn btn-outline-light" type="button">Print report</button>
+          <span class="copy-status" id="copy-status" aria-live="polite"></span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Evidence -->
+    <div class="workspace workspace-evidence" id="evidence">
+      <section class="panel evidence reveal" aria-labelledby="evidence-title">
+        <div class="panel-head">
+          <span class="panel-index">02</span>
+          <div>
+            <h3 id="evidence-title">Evidence receipts</h3>
+            <p>Every check the gate ran, its status, and the reason. Nothing is a black box.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="receipts">
+            <thead><tr><th scope="col">Check</th><th scope="col">Status</th><th scope="col">Evidence</th></tr></thead>
+            <tbody id="receipts"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel prep reveal" aria-labelledby="prep-title">
+        <div class="panel-head">
+          <span class="panel-index">04</span>
+          <div>
+            <h3 id="prep-title">Patient preparation</h3>
+            <p>General information for the requested exam, in the language patients read.</p>
+          </div>
+        </div>
+        <div class="prep-tabs" role="tablist" aria-label="Preparation language">
+          <button type="button" role="tab" id="tab-en" aria-selected="true" aria-controls="prep-en-panel" class="prep-tab is-active">English</button>
+          <button type="button" role="tab" id="tab-ur" aria-selected="false" aria-controls="prep-ur-panel" class="prep-tab">Roman Urdu</button>
+        </div>
+        <div id="prep-en-panel" role="tabpanel" aria-labelledby="tab-en">
+          <ul id="prep-en" class="prep-list"></ul>
+        </div>
+        <div id="prep-ur-panel" role="tabpanel" aria-labelledby="tab-ur" hidden>
+          <ul id="prep-ur" class="prep-list"></ul>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============ PRIVACY & SECURITY ============ -->
+  <section class="privacy" id="privacy">
+    <div class="section-head reveal">
+      <p class="eyebrow">System &middot; Privacy &middot; Security</p>
+      <h2>Private by architecture, not by promise</h2>
+      <p>Patient text is sensitive. ScanGate is built so there is nothing to leak: no server, no account, no storage, no network.</p>
+    </div>
+    <div class="privacy-grid">
+      <article class="privacy-card reveal">
+        <span class="privacy-num">P1</span>
+        <h3>Local-only engine</h3>
+        <p>Extraction, the Naive Bayes urgency model, and every safety rule run in this browser tab. The same <code>core.js</code> is covered by 30 automated tests in Node.</p>
+      </article>
+      <article class="privacy-card reveal">
+        <span class="privacy-num">P2</span>
+        <h3>Network switched off</h3>
+        <p>A strict Content Security Policy sets <code>connect-src 'none'</code>. The page cannot phone home even if it wanted to. No analytics, no fonts, no trackers are loaded.</p>
+      </article>
+      <article class="privacy-card reveal">
+        <span class="privacy-num">P3</span>
+        <h3>Clear means clear</h3>
+        <p>Nothing is written to local storage or cookies. The <strong>Clear data</strong> button wipes the referral and every result from the page immediately.</p>
+      </article>
+      <article class="privacy-card reveal">
+        <span class="privacy-num">P4</span>
+        <h3>Hardened delivery</h3>
+        <p>Security headers ship with the site: CSP, <code>X-Content-Type-Options: nosniff</code>, frame denial, no-referrer, and a locked-down Permissions Policy.</p>
+      </article>
+    </div>
+    <div class="security-strip reveal" aria-label="Security posture summary">
+      <span>CSP: default-src 'self'</span>
+      <span>connect-src 'none'</span>
+      <span>object-src 'none'</span>
+      <span>frame-ancestors 'none'</span>
+      <span>Referrer-Policy: no-referrer</span>
+      <span>Zero dependencies</span>
+    </div>
+  </section>
+
+  <!-- ============ METHOD ============ -->
+  <section class="method" id="method">
+    <div class="section-head reveal">
+      <p class="eyebrow">Method</p>
+      <h2>Three layers, each one auditable</h2>
+    </div>
+    <ol class="method-steps">
+      <li class="reveal">
+        <span class="method-num">I</span>
+        <h3>Extraction with negation</h3>
+        <p>Modality, body part, age, sex, contrast, and the clinical question are read on word boundaries, so &ldquo;exact&rdquo; never counts as a CT. Negation is clause-aware: &ldquo;no pacemaker&rdquo; is screened, &ldquo;pacemaker implanted 2021&rdquo; is a flag, and a negation in an earlier sentence cannot hide a finding.</p>
+      </li>
+      <li class="reveal">
+        <span class="method-num">II</span>
+        <h3>Urgency, honestly estimated</h3>
+        <p>A multinomial Naive Bayes classifier, implemented from scratch and trained in the browser on a small labelled phrase set, estimates urgent / priority / routine with visible probabilities. With too little evidence it abstains instead of printing a confident-looking guess.</p>
+      </li>
+      <li class="reveal">
+        <span class="method-num">III</span>
+        <h3>Deterministic safety gates</h3>
+        <p>Pregnancy for ionising-radiation exams, allergy and renal function when contrast is requested, metal and implants for MRI, metformin with IV contrast. Each gate writes a receipt: found, missing, or flagged, with the reason.</p>
+      </li>
+    </ol>
+    <div class="limits reveal">
+      <h3>Honest limits</h3>
+      <p>
+        ScanGate is a first-pass completeness aid, not a clinical validation tool. It has not been
+        clinically validated and makes no claim of clinical accuracy. Extraction is rule-based English
+        free text; phrasings outside the rule set can be missed, which is exactly why every decision
+        carries a receipt. Preparation lines are general information; the imaging department&rsquo;s own
+        instructions always come first.
+      </p>
     </div>
   </section>
 </main>
 
-<footer>
-  <p>SLAY HACKS 2026. Urgency is estimated by a multinomial Naive Bayes classifier trained in the browser on a small labelled phrase set. Completeness and safety checks are fixed rules.</p>
+<footer class="footer">
+  <div class="footer-brand">
+    <strong>SCANGATE</strong>
+    <span>Built by Dev Notex, BS Medical Imaging Technology student, Dera Ghazi Khan, Pakistan. SLAY HACKS 2026.</span>
+  </div>
+  <nav class="footer-links" aria-label="Project links">
+    <a href="https://scangate-one.vercel.app" rel="noopener">Live app</a>
+    <a href="https://github.com/Devv66/scangate" rel="noopener">Source on GitHub</a>
+    <a href="#gate">Run the gate</a>
+  </nav>
+  <p class="footer-note">Runs entirely on your device. Close the tab and nothing remains.</p>
 </footer>
 
 <script src="core.js"></script>
