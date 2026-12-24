@@ -1,0 +1,230 @@
+/* ScanGate scene layer — reel-level participation.
+   Identity: you stand inside the CT gantry. The bore tunnel follows your
+   cursor, scroll dollies the camera through the ring, the verdict fires
+   real gate doors + a scanline sweep across the chamber.
+   Decorative only: every control works exactly the same without this file.
+   Motion uses transform/opacity only. */
+
+:root {
+  --fx-accent: #0e7c6b;
+  --fx-glow: rgba(20, 160, 133, 0.5);
+  --fx-sheen: rgba(20, 160, 133, 0.14);
+  --fx-scroll: 0; /* 0..1, written by scene-fx.js */
+}
+
+/* ---------- Full-screen gantry tunnel canvas ---------- */
+.fx-canvas {
+  position: fixed; inset: 0; width: 100vw; height: 100dvh;
+  z-index: -1; pointer-events: none;
+}
+
+/* Scroll progress: a scanline filling across the top of the bore */
+.fx-progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 95;
+  background: linear-gradient(90deg, var(--fx-accent), #e0952a);
+  box-shadow: 0 0 14px var(--fx-glow);
+  transform: scaleX(0); transform-origin: 0 50%;
+  pointer-events: none; will-change: transform;
+}
+
+/* ---------- Custom cursor: aperture ring (desktop, fine pointer) ---------- */
+.fx-ring {
+  position: fixed; top: 0; left: 0; width: 42px; height: 42px;
+  margin: -21px 0 0 -21px; z-index: 96; pointer-events: none;
+  opacity: 0; transition: opacity 0.3s ease; will-change: transform;
+}
+.fx-ring .fx-ring-spin {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 1.5px solid var(--fx-accent);
+  border-top-color: transparent; border-bottom-color: transparent;
+  animation: fx-ring-rotate 5s linear infinite;
+}
+.fx-ring .fx-ring-core {
+  position: absolute; inset: 18px; border-radius: 50%;
+  background: var(--fx-accent); opacity: 0.6;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+.fx-ring::before, .fx-ring::after {
+  content: ""; position: absolute; background: var(--fx-accent); opacity: 0.75;
+}
+.fx-ring::before { left: 50%; top: -7px; width: 1.5px; height: 8px; transform: translateX(-50%); }
+.fx-ring::after { top: 50%; left: -7px; height: 1.5px; width: 8px; transform: translateY(-50%); }
+.fx-ring.is-on { opacity: 0.85; }
+.fx-ring.is-hover .fx-ring-core { transform: scale(2.6); opacity: 0.22; }
+.fx-ring.is-down .fx-ring-core { transform: scale(0.6); opacity: 0.9; }
+@keyframes fx-ring-rotate { to { transform: rotate(360deg); } }
+
+/* Participation hint chip */
+.fx-chip {
+  position: fixed; right: 16px; bottom: 16px; z-index: 94;
+  padding: 9px 15px; border-radius: 999px;
+  background: rgba(11, 21, 18, 0.9); color: #cfe6da;
+  font: 600 11px/1 ui-monospace, "SF Mono", Consolas, monospace;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  pointer-events: none; backdrop-filter: blur(6px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+.fx-chip.is-gone { opacity: 0; transform: translateY(10px); }
+
+/* ---------- Kinetic typography (hero headline) ---------- */
+.fx-word {
+  display: inline-block; overflow: hidden; vertical-align: bottom;
+  padding-bottom: 0.14em; margin-bottom: -0.14em; /* keep descenders */
+}
+.fx-word-in {
+  display: inline-block; transform: translateY(115%) rotate(4deg);
+  transform-origin: 0 100%; opacity: 0;
+  transition: transform 0.9s cubic-bezier(0.19, 1, 0.22, 1), opacity 0.5s ease;
+  transition-delay: calc(var(--fx-w, 0) * 70ms);
+  will-change: transform;
+}
+.fx-kinetic.is-live .fx-word-in { transform: translateY(0) rotate(0deg); opacity: 1; }
+/* The emphasised word gets a scanline shine once it lands */
+.fx-kinetic em .fx-word-in {
+  background: linear-gradient(100deg, var(--teal) 30%, #35c4a4 50%, var(--teal) 70%);
+  background-size: 220% 100%; background-position: 120% 0;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+}
+.fx-kinetic.is-live em .fx-word-in {
+  animation: fx-shine 2.6s ease 1.1s 1 forwards;
+}
+@keyframes fx-shine { to { background-position: -120% 0; } }
+
+/* ---------- Staggered section reveals ---------- */
+/* app.js owns .reveal/.is-in; we only add per-item delay + settle state */
+.reveal { transition-delay: var(--fx-d, 0ms); }
+.reveal.fx-settled { transition: opacity 0.4s ease; transition-delay: 0ms; }
+
+/* ---------- 3D tilt cards + glare ---------- */
+.panel, .privacy-card, .method-steps li, .queue-card { transform-style: preserve-3d; }
+.fx-tilt { will-change: transform; }
+.fx-tilt::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  pointer-events: none; opacity: 0; transition: opacity 0.35s ease; z-index: 1;
+  background: radial-gradient(480px circle at var(--fx-mx, 50%) var(--fx-my, 50%),
+    var(--fx-sheen), transparent 65%);
+}
+.fx-tilt:hover::after { opacity: 1; }
+/* Depth layers inside tilted panels */
+.panel-head, .verdict-kicker, .privacy-num, .method-num {
+  transform: translateZ(28px);
+}
+.gauge, .readout-verdict { transform: translateZ(36px); }
+
+/* Magnetic buttons/cards ease back with a slight overshoot */
+.fx-magnetic { transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1.45); }
+.fx-magnetic:hover { transition-duration: 0.12s; }
+
+/* Hero parallax layers */
+.hero-copy, .gantry { will-change: transform; }
+.gantry { transform-style: preserve-3d; }
+.gantry-readout, .gate-lamps { transform: translateZ(30px); }
+.gantry.fx-pop { animation: fx-gantry-pop 0.7s cubic-bezier(0.2, 1.4, 0.35, 1); }
+@keyframes fx-gantry-pop {
+  0% { box-shadow: 0 0 0 0 var(--fx-glow); }
+  100% { box-shadow: 0 0 0 34px rgba(20, 160, 133, 0); }
+}
+
+/* ---------- Gate doors + scanline on verdict ---------- */
+.chamber { position: relative; overflow: hidden; }
+.fx-door {
+  position: absolute; top: 0; bottom: 0; width: 51%; z-index: 6;
+  pointer-events: none; opacity: 0; will-change: transform;
+  background:
+    repeating-linear-gradient(115deg, rgba(238, 243, 236, 0.05) 0 14px, transparent 14px 28px),
+    linear-gradient(160deg, #1d3329, #0b1512 75%);
+}
+.fx-door-left {
+  left: 0; transform: translateX(-102%);
+  border-right: 2px solid var(--fx-accent);
+  box-shadow: 18px 0 44px rgba(0, 0, 0, 0.45);
+}
+.fx-door-right {
+  right: 0; transform: translateX(102%);
+  border-left: 2px solid var(--fx-accent);
+  box-shadow: -18px 0 44px rgba(0, 0, 0, 0.45);
+}
+.fx-door::after {
+  content: ""; position: absolute; top: 50%; width: 34px; height: 34px;
+  border: 2px solid var(--fx-accent); border-radius: 50%;
+  transform: translateY(-50%); opacity: 0.85;
+}
+.fx-door-left::after { right: 14px; }
+.fx-door-right::after { left: 14px; }
+.fx-scanline {
+  position: absolute; left: 0; right: 0; top: 0; height: 90px; z-index: 7;
+  pointer-events: none; opacity: 0; will-change: transform, opacity;
+  background: linear-gradient(180deg, transparent,
+    rgba(20, 160, 133, 0.16) 42%, var(--fx-accent) 50%,
+    rgba(20, 160, 133, 0.16) 58%, transparent);
+}
+.chamber.fx-gate-run .fx-door { opacity: 1; }
+.chamber.fx-gate-run .fx-door-left { animation: fx-door-left 1.15s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
+.chamber.fx-gate-run .fx-door-right { animation: fx-door-right 1.15s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
+.chamber.fx-gate-run .fx-scanline { animation: fx-scan-sweep 1.15s ease-in-out forwards; }
+@keyframes fx-door-left {
+  0% { transform: translateX(-102%); }
+  26% { transform: translateX(0); }
+  46% { transform: translateX(0); }
+  100% { transform: translateX(-102%); }
+}
+@keyframes fx-door-right {
+  0% { transform: translateX(102%); }
+  26% { transform: translateX(0); }
+  46% { transform: translateX(0); }
+  100% { transform: translateX(102%); }
+}
+@keyframes fx-scan-sweep {
+  0% { transform: translateY(-110px); opacity: 0; }
+  18% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { transform: translateY(110%); opacity: 0; }
+}
+/* Verdict text lands with a stamp once the doors open */
+.chamber.fx-gate-run .verdict { animation: fx-verdict-land 1.15s ease forwards; }
+@keyframes fx-verdict-land {
+  0%, 44% { transform: scale(1.22); opacity: 0.25; letter-spacing: 0.14em; }
+  62% { transform: scale(0.97); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; letter-spacing: 0.04em; }
+}
+
+/* Hero stat counters get a tick flash while counting */
+.hero-stats dt.fx-counting { color: var(--teal); }
+
+/* Section heads drift against scroll (parallax, transform only) */
+.section-head { will-change: transform; }
+
+/* Keyboard focus must stay clearly visible above every effect */
+:focus-visible {
+  outline: 3px solid var(--teal-bright, #14a085) !important;
+  outline-offset: 3px;
+}
+
+/* ---------- Guards ---------- */
+@media (hover: none), (pointer: coarse) {
+  .fx-ring, .fx-chip { display: none; }
+  .fx-tilt::after { display: none; }
+  .fx-magnetic { transition: none; }
+}
+@media (max-width: 760px) {
+  .fx-chip { display: none; }
+  .panel-head, .verdict-kicker, .privacy-num, .method-num,
+  .gauge, .readout-verdict, .gantry-readout, .gate-lamps { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-canvas, .fx-ring, .fx-chip, .fx-door, .fx-scanline, .fx-progress { display: none !important; }
+  .fx-word-in { transform: none !important; opacity: 1 !important; transition: none !important; }
+  .fx-kinetic em .fx-word-in {
+    background: none; -webkit-text-fill-color: currentColor; color: inherit;
+    animation: none !important;
+  }
+  .reveal { transition-delay: 0ms !important; }
+  .fx-magnetic { transition: none; }
+  .chamber.fx-gate-run .verdict { animation: none !important; }
+}
+@media print {
+  .fx-canvas, .fx-ring, .fx-chip, .fx-door, .fx-scanline, .fx-progress { display: none !important; }
+  .fx-word-in { transform: none !important; opacity: 1 !important; }
+  .hero-copy, .gantry, .panel, .privacy-card, .section-head { transform: none !important; }
+}
