@@ -228,3 +228,50 @@
   .fx-word-in { transform: none !important; opacity: 1 !important; }
   .hero-copy, .gantry, .panel, .privacy-card, .section-head { transform: none !important; }
 }
+
+/* ===== scangate-reel-v2: depth HUD, ambient verdict, kinetic H2 ===== */
+.fx-ambient{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;transition:background 1.1s ease;
+ background:radial-gradient(900px 520px at 82% 8%,rgba(20,160,133,.16),transparent 62%),radial-gradient(760px 480px at 8% 92%,rgba(20,160,133,.10),transparent 60%)}
+body[data-fx-state="needs"] .fx-ambient{background:radial-gradient(900px 520px at 82% 8%,rgba(224,149,42,.20),transparent 62%),radial-gradient(760px 480px at 8% 92%,rgba(224,149,42,.12),transparent 60%)}
+body[data-fx-state="safety"] .fx-ambient{background:radial-gradient(900px 520px at 82% 8%,rgba(224,90,76,.20),transparent 62%),radial-gradient(760px 480px at 8% 92%,rgba(224,90,76,.12),transparent 60%)}
+.fx-shards{position:fixed;inset:0;width:100vw;height:100dvh;z-index:93;pointer-events:none}
+.fx-hud{position:fixed;left:14px;top:50%;transform:translateY(-50%);z-index:92;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;
+ font:700 10px/1.2 ui-monospace,"SF Mono",Consolas,monospace;letter-spacing:.18em;color:var(--fx-accent);text-transform:uppercase}
+.fx-hud-track{width:3px;height:180px;border-radius:3px;background:rgba(11,21,18,.16);overflow:hidden;display:flex;align-items:flex-start}
+.fx-hud-fill{width:100%;height:100%;background:linear-gradient(180deg,var(--fx-accent),#e0952a);transform:scaleY(0);transform-origin:50% 0;will-change:transform}
+.fx-hud-label{writing-mode:vertical-rl;transform:rotate(180deg)}
+.fx-hud-chapter{writing-mode:vertical-rl;background:rgba(11,21,18,.88);color:#cfe6da;padding:8px 4px;border-radius:6px;transition:opacity .3s ease}
+.fx-h2 .fx-word-in{transition-delay:calc(var(--fx-w,0)*60ms)}
+.fx-h2.is-live .fx-word-in{transform:translateY(0) rotate(0);opacity:1}
+.btn{position:relative;overflow:hidden}
+.btn::after{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;transform:skewX(-22deg);pointer-events:none;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);transition:left .65s ease}
+.btn:hover::after,.btn:focus-visible::after{left:130%}
+.ticker{transform:skewX(var(--fx-skew,0deg));will-change:transform}
+.fx-bed{position:absolute;left:6%;right:6%;bottom:5.2%;height:7px;border-radius:6px;pointer-events:none;opacity:.55;
+ background:linear-gradient(90deg,transparent,var(--fx-accent) 18%,#eef3ec 50%,var(--fx-accent) 82%,transparent);
+ transform:translateX(calc((var(--fx-scroll,0) - .12) * 130px));box-shadow:0 10px 26px var(--fx-glow)}
+.fx-bed::before{content:"";position:absolute;left:12%;right:12%;top:-16px;height:14px;border-radius:8px 8px 3px 3px;background:rgba(238,243,236,.20);border:1px solid rgba(238,243,236,.28)}
+.intake{position:relative;overflow:hidden}
+.fx-intake-scan{position:absolute;left:0;right:0;top:0;height:74px;z-index:5;pointer-events:none;opacity:0;
+ background:linear-gradient(180deg,transparent,rgba(20,160,133,.18) 45%,var(--fx-accent) 50%,rgba(20,160,133,.18) 55%,transparent)}
+.intake.fx-scanning .fx-intake-scan{animation:fx-intake-sweep .9s ease-in-out forwards}
+@keyframes fx-intake-sweep{0%{transform:translateY(-90px);opacity:0}16%{opacity:1}84%{opacity:1}100%{transform:translateY(560px);opacity:0}}
+.fx-marquee{overflow:hidden;border-top:1px solid var(--line-dark);background:#0b1512;padding:12px 0}
+.fx-marquee-track{display:flex;gap:48px;width:max-content;animation:fx-marquee-rev 30s linear infinite}
+.fx-marquee:hover .fx-marquee-track{animation-play-state:paused}
+.fx-marquee-track span{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#9db3a6;white-space:nowrap}
+.fx-marquee-track span b{color:var(--mint);font-weight:700}
+@keyframes fx-marquee-rev{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+.hero-stats>div{transition:transform .35s cubic-bezier(.2,.9,.25,1.4)}
+.hero-stats>div:hover{transform:translateY(-5px) scale(1.04)}
+@media (max-width:900px){.fx-hud{display:none}}
+@media (hover:none),(pointer:coarse){.fx-shards{display:none}}
+@media (prefers-reduced-motion:reduce){
+ .fx-ambient,.fx-shards,.fx-hud,.fx-bed,.fx-intake-scan{display:none!important}
+ .fx-marquee-track{animation:none!important}
+ .btn::after{display:none}
+ .ticker{transform:none!important}
+ .hero-stats>div{transition:none}
+}
+@media print{.fx-ambient,.fx-shards,.fx-hud,.fx-bed,.fx-marquee{display:none!important}}

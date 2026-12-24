@@ -512,3 +512,210 @@
     if (!document.hidden && !raf) raf = requestAnimationFrame(frame);
   });
 })();
+
+/* ===== scangate-reel-v2 layer (decorative only, core untouched) ===== */
+(function () {
+  "use strict";
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  var light = !fine || window.innerWidth < 760;
+
+  /* Verdict ambient: page glow follows the live gate state */
+  var gantry = document.getElementById("gantry");
+  var ambient = document.createElement("div");
+  ambient.className = "fx-ambient";
+  ambient.setAttribute("aria-hidden", "true");
+  document.body.prepend(ambient);
+  function syncState() {
+    if (gantry && gantry.dataset.state) document.body.dataset.fxState = gantry.dataset.state;
+  }
+  syncState();
+  if (gantry && "MutationObserver" in window) {
+    new MutationObserver(syncState).observe(gantry, { attributes: true, attributeFilter: ["data-state"] });
+  }
+
+  /* Gantry patient table slides through the bore as you scroll */
+  if (gantry) {
+    var bed = document.createElement("div");
+    bed.className = "fx-bed";
+    bed.setAttribute("aria-hidden", "true");
+    gantry.appendChild(bed);
+  }
+
+  /* Bore-depth HUD + chapter rail */
+  var hud = document.createElement("div");
+  hud.className = "fx-hud";
+  hud.setAttribute("aria-hidden", "true");
+  hud.innerHTML = '<span class="fx-hud-chapter">Gate entry</span>' +
+    '<span class="fx-hud-track"><span class="fx-hud-fill"></span></span>' +
+    '<span class="fx-hud-label">Bore depth <span class="fx-hud-pct">0%</span></span>';
+  document.body.appendChild(hud);
+  var hudFill = hud.querySelector(".fx-hud-fill");
+  var hudPct = hud.querySelector(".fx-hud-pct");
+  var hudChapter = hud.querySelector(".fx-hud-chapter");
+  var ticker = document.querySelector(".ticker");
+  var lastY = window.scrollY, skew = 0;
+  function onScrollHud() {
+    var max = document.documentElement.scrollHeight - innerHeight;
+    var p = max > 0 ? Math.min(window.scrollY / max, 1) : 0;
+    hudFill.style.transform = "scaleY(" + p.toFixed(4) + ")";
+    hudPct.textContent = Math.round(p * 100) + "%";
+    var v = window.scrollY - lastY;
+    lastY = window.scrollY;
+    skew = Math.max(-2.4, Math.min(2.4, v * 0.05));
+    if (ticker) ticker.style.setProperty("--fx-skew", skew.toFixed(2) + "deg");
+  }
+  addEventListener("scroll", onScrollHud, { passive: true });
+  onScrollHud();
+  setInterval(function () {
+    if (document.hidden || !ticker || Math.abs(skew) < 0.02) return;
+    skew *= 0.82;
+    ticker.style.setProperty("--fx-skew", skew.toFixed(2) + "deg");
+  }, 50);
+
+  var chapters = [
+    [".hero", "Gate entry"], ["#gate", "The gate, live"],
+    ["#evidence", "Evidence receipts"], ["#privacy", "Privacy"],
+    ["#method", "Method"]
+  ];
+  if ("IntersectionObserver" in window) {
+    var chapterIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var label = entry.target.getAttribute("data-fx-chapter");
+        if (label && hudChapter.textContent !== label) hudChapter.textContent = label;
+      });
+    }, { rootMargin: "-38% 0px -52% 0px" });
+    chapters.forEach(function (pair) {
+      var el = document.querySelector(pair[0]);
+      if (el) { el.setAttribute("data-fx-chapter", pair[1]); chapterIO.observe(el); }
+    });
+  }
+
+  /* Kinetic section headings, word by word on entry */
+  document.querySelectorAll(".section-head h2").forEach(function (h2) {
+    var idx = 0;
+    var words = h2.textContent.trim().split(/\s+/);
+    h2.textContent = "";
+    words.forEach(function (word, i) {
+      var outer = document.createElement("span");
+      outer.className = "fx-word";
+      var inner = document.createElement("span");
+      inner.className = "fx-word-in";
+      inner.style.setProperty("--fx-w", idx++);
+      inner.textContent = word;
+      outer.appendChild(inner);
+      h2.appendChild(outer);
+      if (i < words.length - 1) h2.appendChild(document.createTextNode(" "));
+    });
+    h2.classList.add("fx-h2");
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) { h2.classList.add("is-live"); io.disconnect(); }
+        });
+      }, { threshold: 0.4 });
+      io.observe(h2);
+    } else { h2.classList.add("is-live"); }
+  });
+
+  /* Intake scan sweep when a queue card or Check is pressed */
+  var intake = document.querySelector(".intake");
+  if (intake) {
+    var sweep = document.createElement("div");
+    sweep.className = "fx-intake-scan";
+    sweep.setAttribute("aria-hidden", "true");
+    intake.appendChild(sweep);
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest || !e.target.closest(".queue-card, #analyse")) return;
+      intake.classList.remove("fx-scanning");
+      void intake.offsetWidth;
+      intake.classList.add("fx-scanning");
+      setTimeout(function () { intake.classList.remove("fx-scanning"); }, 950);
+    });
+  }
+
+  /* Reverse marquee before the footer: the three honest verdicts */
+  var footer = document.querySelector(".footer");
+  if (footer) {
+    var terms = ["READY", "NEEDS INFO", "SAFETY REVIEW", "Evidence receipt",
+      "Local only", "Zero uploads", "Human decides"];
+    var strip = document.createElement("div");
+    strip.className = "fx-marquee";
+    strip.setAttribute("aria-hidden", "true");
+    var track = document.createElement("div");
+    track.className = "fx-marquee-track";
+    for (var r = 0; r < 2; r++) {
+      terms.concat(terms).forEach(function (term) {
+        var s = document.createElement("span");
+        var b = document.createElement("b");
+        b.textContent = term;
+        s.appendChild(b);
+        s.appendChild(document.createTextNode("  /  ScanGate"));
+        track.appendChild(s);
+      });
+    }
+    strip.appendChild(track);
+    footer.parentNode.insertBefore(strip, footer);
+  }
+
+  /* Click shard burst + keyboard scan (S key, never while typing) */
+  if (!fine) return;
+  var canvas = document.createElement("canvas");
+  canvas.className = "fx-shards";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.appendChild(canvas);
+  var ctx = canvas.getContext("2d");
+  var W = 0, H = 0;
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, light ? 1.25 : 1.6);
+    W = innerWidth; H = innerHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  addEventListener("resize", resize);
+  var shards = [], raf = 0;
+  function burst(x, y) {
+    var accent = getComputedStyle(document.documentElement)
+      .getPropertyValue("--fx-accent").trim() || "#0e7c6b";
+    for (var i = 0; i < 26; i++) {
+      var a = Math.random() * 6.283, sp = 1.6 + Math.random() * 5.2;
+      shards.push({
+        x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.4,
+        life: 1, size: 1.6 + Math.random() * 3.4,
+        rot: Math.random() * 6.283, vr: (Math.random() - 0.5) * 0.3, c: accent
+      });
+    }
+    if (!raf && !document.hidden) raf = requestAnimationFrame(tick);
+  }
+  function tick() {
+    raf = 0;
+    if (document.hidden) { shards = []; ctx.clearRect(0, 0, W, H); return; }
+    ctx.clearRect(0, 0, W, H);
+    shards = shards.filter(function (s) { return (s.life -= 0.02) > 0; });
+    shards.forEach(function (s) {
+      s.x += s.vx; s.y += s.vy; s.vy += 0.14; s.vx *= 0.97; s.rot += s.vr;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot);
+      ctx.globalAlpha = Math.max(s.life, 0) * 0.9;
+      ctx.fillStyle = s.c;
+      ctx.fillRect(-s.size / 2, -s.size / 2, s.size, s.size * 0.42);
+      ctx.restore();
+    });
+    if (shards.length) raf = requestAnimationFrame(tick);
+    else ctx.clearRect(0, 0, W, H);
+  }
+  addEventListener("pointerdown", function (e) { burst(e.clientX, e.clientY); }, { passive: true });
+  addEventListener("keydown", function (e) {
+    if (e.key !== "s" && e.key !== "S") return;
+    var t = e.target;
+    if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.isContentEditable)) return;
+    burst(innerWidth / 2, innerHeight * 0.42);
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { shards = []; ctx.clearRect(0, 0, W, H); }
+  });
+})();
