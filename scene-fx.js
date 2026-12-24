@@ -100,12 +100,19 @@
   /* ---------- Animated counters (hero stats, exact final text) ---------- */
   var counters = Array.prototype.slice.call(document.querySelectorAll(".hero-stats dt"));
   function runCounter(el) {
+    if (el.dataset.fxCounted) return; /* once only: never capture mid-count text */
+    el.dataset.fxCounted = "1";
     var finalText = el.textContent;
     var parts = finalText.split(/(\d+)/);
     var numbers = parts.filter(function (p) { return /^\d+$/.test(p); })
       .map(function (p) { return parseInt(p, 10); });
     if (!numbers.length || numbers.every(function (n) { return n === 0; })) return;
     el.classList.add("fx-counting");
+    /* Safety: exact final text lands even if rAF is starved/throttled */
+    setTimeout(function () {
+      el.textContent = finalText;
+      el.classList.remove("fx-counting");
+    }, 1700);
     var t0 = performance.now(), dur = 1100;
     (function tick(now) {
       var p = Math.min((now - t0) / dur, 1);
