@@ -76,20 +76,31 @@ function fillList(id, items, emptyText) {
   });
 }
 
+let scoreRaf = null;
+let scoreShown = 0;
 function animateScore(target) {
   const scoreEl = document.getElementById("score");
   const gaugeFill = document.getElementById("gauge-fill");
   const circumference = 326.7;
   gaugeFill.style.strokeDashoffset = String(circumference * (1 - target / 100));
+  if (scoreRaf) cancelAnimationFrame(scoreRaf);
+  const from = scoreShown;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || from === target) {
+    scoreShown = target;
+    scoreEl.textContent = target + "%";
+    return;
+  }
   const start = performance.now();
-  const duration = 750;
+  const duration = 450 + Math.min(500, Math.abs(target - from) * 6);
   function tick(now) {
     const t = Math.min(1, (now - start) / duration);
-    const eased = 1 - Math.pow(1 - t, 3);
-    scoreEl.textContent = Math.round(target * eased) + "%";
-    if (t < 1) requestAnimationFrame(tick);
+    const eased = 1 - Math.pow(1 - t, 4);
+    scoreShown = from + (target - from) * eased;
+    scoreEl.textContent = Math.round(scoreShown) + "%";
+    if (t < 1) scoreRaf = requestAnimationFrame(tick);
+    else { scoreShown = target; scoreEl.textContent = target + "%"; }
   }
-  requestAnimationFrame(tick);
+  scoreRaf = requestAnimationFrame(tick);
 }
 
 function runLamps() {
