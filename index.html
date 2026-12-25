@@ -7,10 +7,9 @@
 <meta name="description" content="ScanGate checks medical imaging referrals for completeness and safety before booking. Runs entirely in the browser; referral text is never uploaded.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0b1512">
+<meta name="theme-color" content="#f6f7f6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%230e7c6b' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%230e7c6b'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="scene-fx.css">
 </head>
 <body>
 
@@ -64,33 +63,19 @@
     </div>
 
     <div class="gantry reveal" id="gantry" data-state="needs" aria-hidden="true">
-      <svg class="gantry-svg" viewBox="0 0 420 420" role="img" aria-label="Animated scanner gantry showing the current gate verdict">
-        <defs>
-          <radialGradient id="boreGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" class="glow-core"/>
-            <stop offset="70%" class="glow-mid"/>
-            <stop offset="100%" class="glow-edge"/>
-          </radialGradient>
-        </defs>
+      <svg class="gantry-svg" viewBox="0 0 420 420" role="img" aria-label="Scanner gantry ring showing the current gate verdict">
         <circle cx="210" cy="210" r="196" class="ring-outer"/>
-        <circle cx="210" cy="210" r="178" class="ring-ticks"/>
+        <circle cx="210" cy="210" r="168" class="ring-ticks"/>
         <g class="ring-rotate">
-          <circle cx="210" cy="210" r="158" class="ring-dash"/>
-          <circle cx="210" cy="52" r="5" class="ring-node"/>
-          <circle cx="368" cy="210" r="5" class="ring-node"/>
-          <circle cx="210" cy="368" r="5" class="ring-node"/>
-          <circle cx="52" cy="210" r="5" class="ring-node"/>
+          <circle cx="210" cy="210" r="140" class="ring-dash"/>
+          <circle cx="210" cy="70" r="4" class="ring-node"/>
+          <circle cx="350" cy="210" r="4" class="ring-node"/>
+          <circle cx="210" cy="350" r="4" class="ring-node"/>
+          <circle cx="70" cy="210" r="4" class="ring-node"/>
         </g>
-        <circle cx="210" cy="210" r="132" class="ring-bore"/>
-        <circle cx="210" cy="210" r="118" fill="url(#boreGlow)"/>
-        <g class="aperture">
-          <path d="M210 96 L252 168 L210 196 L168 168 Z" class="blade"/>
-          <path d="M324 210 L252 252 L224 210 L252 168 Z" class="blade"/>
-          <path d="M210 324 L168 252 L210 224 L252 252 Z" class="blade"/>
-          <path d="M96 210 L168 168 L196 210 L168 252 Z" class="blade"/>
-        </g>
-        <line x1="210" y1="210" x2="210" y2="98" class="sweep"/>
-        <circle cx="210" cy="210" r="7" class="hub"/>
+        <circle cx="210" cy="210" r="112" class="ring-bore"/>
+        <line x1="210" y1="210" x2="210" y2="104" class="sweep"/>
+        <circle cx="210" cy="210" r="5" class="hub"/>
       </svg>
       <div class="gantry-readout">
         <span class="readout-label">Gate verdict</span>
@@ -105,14 +90,6 @@
     </div>
   </section>
 
-  <div class="ticker" aria-hidden="true">
-    <div class="ticker-track" id="ticker-track">
-      <span>MRI metal &amp; implant screening</span><span>CT pregnancy status</span>
-      <span>Contrast allergy history</span><span>Renal function before contrast</span>
-      <span>Metformin with IV contrast</span><span>Negation-aware extraction</span>
-      <span>Urgency estimate with abstention</span><span>Evidence receipt per check</span>
-      <span>Preparation in English &amp; Roman Urdu</span><span>Zero uploads, zero tracking</span>
-    </div>
   </div>
 
   <!-- ============ THE GATE ============ -->
@@ -349,6 +326,5 @@
 
 <script src="core.js"></script>
 <script src="app.js"></script>
-<script src="scene-fx.js"></script>
 </body>
 </html>

@@ -259,16 +259,13 @@ function selectTab(urdu) {
 tabEn.addEventListener("click", () => selectTab(false));
 tabUr.addEventListener("click", () => selectTab(true));
 
-/* ---- Clock, ticker loop, reveal on scroll ---- */
+/* ---- Clock, reveal on scroll ---- */
 function tickClock() {
   document.getElementById("clock").textContent =
     new Date().toLocaleTimeString([], { hour12: false });
 }
 tickClock();
 setInterval(tickClock, 1000);
-
-const ticker = document.getElementById("ticker-track");
-Array.from(ticker.children).forEach((node) => ticker.appendChild(node.cloneNode(true)));
 
 const revealObserver = new IntersectionObserver((entries) => {
   entries.forEach((entry) => {
