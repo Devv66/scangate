@@ -36,8 +36,11 @@ ScanGate never diagnoses and never books anything. It prepares a referral for a 
 
 ## Measured check (not a clinical claim)
 
-`node eval.js` runs 12 hand-labelled referral cases written by the author
-(3 READY, 5 NEEDS_INFO, 4 SAFETY_REVIEW). Result at submission: 12/12 verdicts
+`node eval.js` runs 20 hand-labelled referral cases written by the author
+(7 READY, 7 NEEDS_INFO, 6 SAFETY_REVIEW), including hard cases: negation in
+an earlier clause, unknown answers, metformin with IV contrast, and a
+previous exam that must not override the requested modality. Result:
+20/20 verdicts
 matched the labels. This measures only that the rule engine behaves as
 specified on those cases. It is not clinical validation, not accuracy on real
 referrals, and no patient or booking-desk testing has been done yet.
@@ -75,7 +78,7 @@ node --test tests/core.test.js
 - `app.js` - interface wiring: live analysis, queue, verdict chamber, clear-data wipe, copy/print summary.
 - `index.html`, `styles.css` - the page and its design system.
 - `vercel.json` - security response headers (CSP, nosniff, frame denial, referrer and permissions policies).
-- `eval.js` - 12 hand-labelled rule-check cases (`node eval.js`)
+- `eval.js` - 20 hand-labelled rule-check cases (`node eval.js`)
 - `dashboard.html` - simulated intake board preview, demonstration data only
 - `tests/core.test.js` - 30 tests covering verdicts, CT detection, negation scope, safety edge cases, preparation instructions, and the classifier.
 

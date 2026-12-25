@@ -1,7 +1,7 @@
 "use strict";
 /*
  * Hand-labelled rule-check evaluation for ScanGate.
- * These 12 cases were written and labelled by the author to check that the
+ * These 20 cases were written and labelled by the author to check that the
  * rule engine behaves as specified. This is not clinical validation and
  * says nothing about accuracy on real referrals.
  * Run: node eval.js
@@ -21,6 +21,17 @@ const CASES = [
   ["SAFETY_REVIEW", "CT abdomen with IV contrast, 65 year old male, pain. Contrast allergy: rash. Creatinine normal."],
   ["SAFETY_REVIEW", "CT abdomen with contrast, 58 year old female, pain. No allergy. On dialysis."],
   ["NEEDS_INFO", "MRI shoulder, 44 year old female, shoulder pain, rule out tear. Pregnancy status unknown."],
+  // Hard cases: negation in an earlier clause must not hide a finding,
+  // unknown answers count as missing, a previous exam does not override
+  // the requested modality, metformin with IV contrast flags for review.
+  ["SAFETY_REVIEW", "MRI brain, 45 year old female, headache. No fever. Pacemaker implanted."],
+  ["SAFETY_REVIEW", "CT abdomen with contrast, 50 year old male, pain. No contrast allergy. eGFR normal. On metformin."],
+  ["READY", "Ultrasound pelvis, 30 year old female, pelvic pain, rule out cyst. Pregnancy test negative."],
+  ["READY", "X-ray hand, 25 year old male, injury after fall, rule out fracture."],
+  ["NEEDS_INFO", "MRI cervical spine, 60 year old male, neck pain. Metal implant status unknown."],
+  ["READY", "MRI knee, 33 year old male, locking, rule out meniscal tear. No implant, no pacemaker."],
+  ["NEEDS_INFO", "CT chest with contrast, 48 year old female, cough. Allergy unknown. Creatinine normal."],
+  ["READY", "Ultrasound abdomen, 40 year old male, pain. Previous CT showed stone, now rule out gallstones."],
 ];
 
 let passed = 0;
