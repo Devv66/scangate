@@ -67,7 +67,7 @@
     var match = raw.match(/^([^\d]*)(\d+)(.*)$/);
     if (!match) return;
     var end = parseInt(match[2], 10);
-    if (!end) return;
+    if (end <= 1) return; /* 0 and <1s stay as printed */
     var prefix = match[1], suffix = match[3];
     var delay = 520 + idx * 80, duration = 1100, start = null;
     el.textContent = prefix + "0" + suffix;
