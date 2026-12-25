@@ -157,7 +157,7 @@ function render(result) {
       row.appendChild(track);
       row.appendChild(el("span", "bar-pct", pct + "%"));
       urgencyEl.appendChild(row);
-      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = pct + "%"; }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.transform = "scaleX(" + pct / 100 + ")"; }));
     });
   }
 
