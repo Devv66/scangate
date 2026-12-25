@@ -63,7 +63,7 @@
       </dl>
     </div>
 
-    <div class="gantry reveal" id="gantry" data-state="ready" aria-hidden="true">
+    <div class="gantry reveal" id="gantry" data-state="needs" aria-hidden="true">
       <svg class="gantry-svg" viewBox="0 0 420 420" role="img" aria-label="Animated scanner gantry showing the current gate verdict">
         <defs>
           <radialGradient id="boreGlow" cx="50%" cy="50%" r="50%">
@@ -94,8 +94,8 @@
       </svg>
       <div class="gantry-readout">
         <span class="readout-label">Gate verdict</span>
-        <strong class="readout-verdict" id="gantry-verdict">READY</strong>
-        <span class="readout-sub" id="gantry-sub">Completeness 100%</span>
+        <strong class="readout-verdict" id="gantry-verdict">NEEDS INFO</strong>
+        <span class="readout-sub" id="gantry-sub">Completeness 0%</span>
       </div>
       <ol class="gate-lamps" id="gate-lamps">
         <li data-lamp="intake"><span class="lamp"></span>Intake</li>
@@ -176,7 +176,7 @@
         <div class="verdict-row">
           <div class="verdict-block">
             <span class="verdict-kicker">Verdict</span>
-            <div id="verdict" class="verdict ready" aria-live="polite">READY</div>
+            <div id="verdict" class="verdict needs" aria-live="polite">NEEDS INFO</div>
             <p class="verdict-meaning" id="verdict-meaning"></p>
           </div>
           <div class="gauge" role="img" aria-label="Completeness gauge">
@@ -340,6 +340,8 @@
   <nav class="footer-links" aria-label="Project links">
     <a href="https://scangate-one.vercel.app" rel="noopener">Live app</a>
     <a href="https://github.com/Devv66/scangate" rel="noopener">Source on GitHub</a>
+    <a href="https://youtu.be/s-i7rX9tN9Y" rel="noopener">Demo video</a>
+    <a href="dashboard.html">Intake board preview</a>
     <a href="#gate">Run the gate</a>
   </nav>
   <p class="footer-note">Runs entirely on your device. Close the tab and nothing remains.</p>

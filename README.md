@@ -2,8 +2,10 @@
 
 - Live: https://scangate-one.vercel.app/
 - Devpost: https://devpost.com/software/scangate-z07svl
-- Demo video: https://youtu.be/0wL1xgHh79Q
+- Demo video: https://youtu.be/s-i7rX9tN9Y
 - 30/30 core tests passing
+- Intake board preview: https://scangate-one.vercel.app/dashboard.html (simulated demonstration data, labelled on the page)
+- No account or signup: sample referrals load in one click and referral text never leaves the browser
 
 ScanGate checks medical imaging referrals for completeness and safety before booking, and shows an evidence receipt for every decision it makes.
 
@@ -31,6 +33,14 @@ ScanGate runs entirely on-device. No referral text is sent to a server, which ma
 Patient preparation lines follow the modality and body part: abdominal and pelvic ultrasound advice are not mixed together, and no universal fasting rule is asserted for contrast CT, because fasting and hydration instructions vary by department and exam. The preparation text states in both languages that it is general information and the imaging department's own instructions come first.
 
 ScanGate never diagnoses and never books anything. It prepares a referral for a qualified professional, who makes the final decision. The urgency model is trained on a small phrase set and is a triage aid, not a clinical instrument; this limitation is stated in the app.
+
+## Measured check (not a clinical claim)
+
+`node eval.js` runs 12 hand-labelled referral cases written by the author
+(3 READY, 5 NEEDS_INFO, 4 SAFETY_REVIEW). Result at submission: 12/12 verdicts
+matched the labels. This measures only that the rule engine behaves as
+specified on those cases. It is not clinical validation, not accuracy on real
+referrals, and no patient or booking-desk testing has been done yet.
 
 ## Limitations
 
@@ -65,6 +75,8 @@ node --test tests/core.test.js
 - `app.js` - interface wiring: live analysis, queue, verdict chamber, clear-data wipe, copy/print summary.
 - `index.html`, `styles.css` - the page and its design system.
 - `vercel.json` - security response headers (CSP, nosniff, frame denial, referrer and permissions policies).
+- `eval.js` - 12 hand-labelled rule-check cases (`node eval.js`)
+- `dashboard.html` - simulated intake board preview, demonstration data only
 - `tests/core.test.js` - 30 tests covering verdicts, CT detection, negation scope, safety edge cases, preparation instructions, and the classifier.
 
 ## Built by
