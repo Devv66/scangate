@@ -79,7 +79,7 @@ node --test tests/core.test.js
 - `index.html`, `styles.css` - the page and its design system.
 - `vercel.json` - security response headers (CSP, nosniff, frame denial, referrer and permissions policies).
 - `eval.js` - 20 hand-labelled rule-check cases (`node eval.js`)
-- `dashboard.html` - simulated intake board preview, demonstration data only
+- `dashboard.html`, `dashboard.css`, `dashboard.js` - simulated intake board preview, demonstration data only
 - `tests/core.test.js` - 30 tests covering verdicts, CT detection, negation scope, safety edge cases, preparation instructions, and the classifier.
 
 ## Built by
